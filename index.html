@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik's Cube lösen: Schritt für Schritt</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#ffffff; --ink:#22252a; --muted:#666c75; --line:#dcd9d2; --accent:#1f5fbf; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system, "Helvetica Neue", Arial, sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+  .wrap { display:grid; grid-template-columns:260px 1fr; gap:16px; padding:16px; max-width:1180px; margin:0 auto; }
+  nav { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px; align-self:start; }
+  nav h2 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:10px 8px 4px; }
+  nav button { display:block; width:100%; text-align:left; border:0; background:none; padding:7px 8px; border-radius:6px; font:inherit; font-size:14px; cursor:pointer; color:var(--ink); }
+  nav button:hover { background:#eeece6; }
+  nav button.on { background:var(--accent); color:#fff; }
+  main { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  main h2 { margin:0 0 2px; font-size:19px; }
+  .hold { color:var(--muted); font-size:14px; margin:0 0 10px; }
+  .text p { margin:6px 0; }
+  .stage { display:grid; grid-template-columns:minmax(300px, 380px) 1fr; gap:18px; align-items:start; margin-top:10px; }
+  .scene { height:340px; perspective:1100px; display:flex; align-items:center; justify-content:center; background:#ecebe6; border-radius:10px; cursor:grab; touch-action:none; user-select:none; }
+  .cube { position:relative; width:0; height:0; transform-style:preserve-3d; }
+  .cubie { position:absolute; width:56px; height:56px; left:-28px; top:-28px; transform-style:preserve-3d; }
+  .face { position:absolute; inset:0; background:#111; backface-visibility:hidden; }
+  .face i { position:absolute; inset:4px; border-radius:7px; }
+  .face i.mk { box-shadow:inset 0 0 0 3px #111, inset 0 0 0 6px #fff, inset 0 0 0 8px #111; display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:700; font-size:20px; color:#111; text-shadow:0 0 3px #fff, 0 0 3px #fff; }
+  .ziel { position:absolute; width:56px; height:56px; left:-28px; top:-28px; border:4px dashed #e6007e; border-radius:8px; background:rgba(230,0,126,.10); backface-visibility:hidden; pointer-events:none; display:flex; align-items:flex-start; justify-content:flex-end; padding:1px 5px; font-weight:700; font-size:14px; color:#e6007e; }
+  .scene { position:relative; }
+  #badges { position:absolute; inset:0; pointer-events:none; }
+  .ziel.anker { width:0; height:0; left:0; top:0; border:0; padding:0; background:none; }
+  .badge { position:absolute; transform:translate(-50%,-50%); min-width:22px; height:22px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; line-height:1; }
+  .badge.s { background:#111; color:#fff; border:2px solid #fff; }
+  .badge.z { background:#fff; color:#e6007e; border:2px solid #e6007e; }
+  .merk { margin:8px 0 0; padding:8px 12px; border-left:4px solid var(--accent); background:#eef3fb; border-radius:0 8px 8px 0; font-size:15px; }
+  .merk b { font-weight:600; color:var(--accent); }
+  .kontrolle { margin:8px 0 0; padding:8px 12px; border-left:4px solid #1c8a4a; background:#edf7f0; border-radius:0 8px 8px 0; font-size:14px; }
+  .kontrolle b:first-child { color:#1c8a4a; }
+  .legend { font-size:13px; color:var(--muted); margin-top:8px; }
+  .legend b.r { display:inline-block; width:14px; height:14px; border-radius:4px; box-shadow:inset 0 0 0 2px #111, inset 0 0 0 4px #fff, inset 0 0 0 5px #111; vertical-align:-2px; }
+  .legend b.z { display:inline-block; width:14px; height:14px; border:2px dashed #e6007e; border-radius:4px; vertical-align:-2px; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  .controls button { border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 12px; font:inherit; font-size:14px; cursor:pointer; }
+  .controls button.primary { background:var(--accent); border-color:var(--accent); color:#fff; min-width:120px; }
+  .controls label { font-size:14px; color:var(--muted); }
+  .controls select { font:inherit; font-size:14px; padding:6px; border-radius:8px; border:1px solid var(--line); }
+  .seg { margin:0 0 10px; }
+  .seg .lab { font-size:13px; color:var(--muted); margin-bottom:4px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { cursor:pointer; border:1px solid var(--line); border-radius:8px; padding:5px 9px; font-size:14px; background:#fff; }
+  .chip small { display:block; color:var(--muted); font-size:11px; }
+  .chip.done { opacity:.4; }
+  .chip.now { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; font-weight:600; }
+  .status { font-size:13px; color:var(--muted); margin-top:6px; min-height:18px; }
+  .note { font-size:13px; color:var(--muted); border-top:1px solid var(--line); margin-top:14px; padding-top:8px; }
+  @media (max-width:860px) {
+    .wrap { grid-template-columns:1fr; } .stage { grid-template-columns:1fr; }
+    nav { display:flex; flex-wrap:wrap; gap:4px; }
+    nav h2 { width:100%; margin:6px 4px 0; }
+    nav button { width:auto; border:1px solid var(--line); padding:5px 8px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Rubik's Cube lösen: Schritt für Schritt</h1>
+  <p>Jede Animation lässt sich beliebig oft abspielen, anhalten und Zug um Zug durchgehen. Ein Klick auf einen Zug in der Liste springt genau dorthin; «Abspielen» läuft dann von dort weiter. Den Würfel kannst du mit der Maus oder dem Finger drehen.</p>
+</header>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main>
+    <h2 id="title"></h2>
+    <p class="hold" id="hold"></p>
+    <div class="text" id="text"></div>
+    <div class="stage">
+      <div>
+        <div class="scene" id="scene"><div class="cube" id="cube"></div><div id="badges"></div></div>
+        <div class="legend" id="legend"><b class="r"></b> der Stein, um den es geht &nbsp; <b class="z"></b> sein Zielplatz. Liegt der Stein schon im Rahmen, muss er nur noch gedreht werden.<span id="legendZahl"> Schwarzes Schildchen: Stein. Schildchen in Magenta: Zielplatz mit derselben Zahl.</span></div>
+        <div class="controls">
+          <button class="primary" id="btnPlay">▶ Abspielen</button>
+          <button id="btnBack" title="einen Zug zurück">◀ Zug zurück</button>
+          <button id="btnFwd" title="einen Zug vor">Zug vor ▶</button>
+          <button id="btnReset">⟲ Von vorn</button>
+        </div>
+        <div class="controls">
+          <label>Tempo <select id="speed"><option value="1200">langsam</option><option value="700" selected>mittel</option><option value="380">schnell</option></select></label>
+          <label><input type="checkbox" id="loop"> endlos wiederholen</label>
+          <button id="btnView">Ansicht von links</button>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+      <div id="moves"></div>
+    </div>
+    <p class="note">Schritte und Zugfolgen nach dem Video «La solution la plus simple pour terminer un Rubik's Cube !» von Julien le Speedcuber, https://www.youtube.com/watch?v=ttFx4iOjROg (gelesen am 20.12.2026). Die Haltung bei der Abkürzung für das «V» und bei den gelben Kanten nennt das Transkript nicht genau; sie ist hier nachgerechnet. Das V mit zweimal Balkengriff und die Abkürzung mit der linken Seite bei den weissen Ecken folgen dem unten genannten Artikel von moms-blog.de, ebenso die drei Griffe der Variante für 5 bis 7; die Haltung beim Fisch zeigt der Artikel nur im Bild, sie ist hier nachgerechnet. Die Merksprüche stammen nicht aus dem Video; der erste Satz bei der zweiten Ebene ist aus «Zauberwürfel lösen: Anleitung für Anfänger in 7 Schritten», https://www.moms-blog.de/zauberwuerfel_loesen_anfaenger_kinder_anleitung/ (gelesen am 20.12.2026), die übrigen sind eigene. Die Erklärung der guten Ecke und der Einstieg mit zwei passenden Kanten folgen dem Video «How to solve a Rubik's Cube In 2026» von SoupTimmy, https://www.youtube.com/watch?v=iAa7_mDgjTw (Transkript ab 11:32 gelesen am 20.12.2026); die Drehung der oberen Ebene am Schluss ist nachgerechnet.</p>
+  </main>
+</div>
+
+<script id="core">
+// Würfel-Logik ohne Anzeige. Koordinaten wie CSS: x rechts, y unten, z zum Betrachter.
+const ROT = [
+  [[1,0,0],[0,0,-1],[0,1,0]],   // X +90: rechts = vorne geht nach oben
+  [[0,0,1],[0,1,0],[-1,0,0]],   // Y +90 (CSS)
+  [[0,-1,0],[1,0,0],[0,0,1]]    // Z +90: vorne im Uhrzeigersinn
+];
+const BASE = {
+  R:{ax:0,layers:[1],s:1},  L:{ax:0,layers:[-1],s:-1},
+  U:{ax:1,layers:[-1],s:-1},D:{ax:1,layers:[1],s:1},
+  F:{ax:2,layers:[1],s:1},  B:{ax:2,layers:[-1],s:-1},
+  f:{ax:2,layers:[0,1],s:1},
+  x:{ax:0,layers:[-1,0,1],s:1}, y:{ax:1,layers:[-1,0,1],s:-1}, z:{ax:2,layers:[-1,0,1],s:1}
+};
+function mul(A,B){return A.map((r,i)=>r.map((_,j)=>A[i][0]*B[0][j]+A[i][1]*B[1][j]+A[i][2]*B[2][j]));}
+function mulV(A,v){return A.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);}
+function transp(A){return A[0].map((_,j)=>A.map(r=>r[j]));}
+function parse(alg){
+  return alg.trim().split(/\s+/).filter(Boolean).map(t=>{
+    const base=t[0]; if(!BASE[base]) throw new Error('Unbekannter Zug '+t);
+    const suf=t.slice(1); const turns = suf==="'"?-1 : suf==='2'?2 : suf===''?1 : NaN;
+    if(Number.isNaN(turns)) throw new Error('Unbekannter Zug '+t);
+    return {name:t,base,turns};
+  });
+}
+function inverseMove(m){
+  const turns = m.turns===2?2:-m.turns;
+  return {base:m.base,turns,name:m.base+(turns===2?'2':turns===-1?"'":'')};
+}
+function inverseMoves(moves){ return moves.slice().reverse().map(inverseMove); }
+function newCube(){
+  const c=[];
+  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++)
+    c.push({home:[x,y,z],M:[[1,0,0],[0,1,0],[0,0,1]]});
+  return c;
+}
+function pos(cubie){return mulV(cubie.M,cubie.home);}
+function affected(cube,move){
+  const b=BASE[move.base];
+  return cube.filter(c=>b.layers.includes(pos(c)[b.ax]));
+}
+function applyMove(cube,move){
+  const b=BASE[move.base];
+  const q = move.turns===2?2:1;
+  const R = (b.s*(move.turns===-1?-1:1))===1 ? ROT[b.ax] : transp(ROT[b.ax]);
+  const list=affected(cube,move);
+  for(let i=0;i<q;i++) for(const c of list) c.M=mul(R,c.M);
+}
+function applyAlg(cube,alg){ for(const m of (typeof alg==='string'?parse(alg):alg)) applyMove(cube,m); return cube; }
+function angleOf(move){ const b=BASE[move.base]; return b.s*90*move.turns; } // Grad um die Achse (CSS)
+// Gelöst, auch wenn der ganze Würfel gedreht ist. Eine Mitte darf in sich verdreht sein: das sieht man nicht.
+function isSolved(cube){
+  const M0=cube[0].M, k=JSON.stringify(M0);
+  return cube.every(c=> c.home.filter(v=>v===0).length>=2 ? pos(c).join()===mulV(M0,c.home).join() : JSON.stringify(c.M)===k);
+}
+function rep(alg,n){return Array(n).fill(alg).join(' ');}
+</script>
+
+<script id="demos">
+const A = "R U R' U'";
+const KREUZ_F = "F R U R' U' F'";
+const KREUZ_V = "f R U R' U' f'";
+const KANTEN = "R U R' U R U' U' R'";
+const ECKEN = "R U' L' U R' U' L";
+const FISCH = "R U R' U R U U R'";
+const LRRL = "R' U R' U' R' U' R' U R U R' R'";
+const TELEFON = "R U' R D2 R' U R D2 R2";
+const VAR = 'Variante für 5 bis 7 · Weg aus dem Blog';
+function mal(alg,n,wort){ return Array.from({length:n},(_,i)=>({lab:(n>1?(i+1)+'. Mal: ':'')+wort, alg})); }
+const HALT_GELB = 'Haltung: Gelb oben, Weiss unten.';
+const DEMOS = [
+  { id:'teile', group:'Grundlagen', nav:'Die Teile und der Ablauf', title:'Die Teile des Würfels und der Ablauf',
+    hold:'Die Animation zeigt: Die Mitten bleiben stehen, egal welche Seite du drehst.', setup:'', expect:'solved', grey:'none',
+    segs:[{lab:'Obere Ebene hin und zurück', alg:"U U'"},{lab:'Rechte Seite hin und zurück', alg:"R R'"},{lab:'Vorderseite hin und zurück', alg:"F F'"}],
+    text:['Der Würfel hat drei Arten von Steinen, und jeden Stein gibt es nur einmal. Die sechs <b>Mitten</b> bewegen sich nie gegeneinander: Sie zeigen, welche Farbe auf welche Seite gehört, und sind dein Anhaltspunkt. Die zwölf <b>Kanten</b> haben zwei Farben und gehören zwischen die zwei Mitten mit diesen Farben. Die acht <b>Ecken</b> haben drei Farben und gehören zwischen die drei passenden Mitten.',
+          'Du löst den Würfel Ebene für Ebene, in sieben Schritten: 1 weisses Kreuz (über das Gänseblümchen), 2 weisse Ecken, 3 zweite Ebene, 4 gelbes Kreuz, 5 gelbe Kanten an die richtige Seite, 6 gelbe Ecken an den richtigen Platz, 7 gelbe Ecken drehen.',
+          'Bis Schritt 6 hältst du Gelb oben und Weiss unten. Erst im letzten Schritt drehst du den Würfel um.'] },
+  { id:'griff', group:'Grundlagen', nav:'Der Grundgriff', title:'Der Grundgriff: hoch, links, runter, rechts',
+    hold:'Diese vier Drehungen brauchst du in fast jedem Schritt.', setup:'', expect:null, grey:'none',
+    segs:[{lab:'Grundgriff', alg:A}],
+    text:['<b>Hoch:</b> rechte Seite nach oben, von dir weg. <b>Links:</b> obere Ebene nach links. <b>Runter:</b> rechte Seite wieder zu dir herunter. <b>Rechts:</b> obere Ebene zurück nach rechts.',
+          'Halte den Würfel während eines Griffs immer gleich: dieselbe Farbe bleibt vorne, dieselbe oben. Wer den Würfel zwischendurch in der Hand dreht, verdreht ihn.'] },
+  { id:'blume-unten', group:'1 · Weisses Kreuz', nav:'Gänseblümchen: Kante liegt unten', title:'Gänseblümchen: weisse Kante liegt unten',
+    hold:HALT_GELB+' Die weisse Kante liegt unten, Weiss zeigt nach unten.', setup:'R2 B2 L2', expect:'blume', grey:'kreuz1',
+    segs:[{lab:'Halbe Drehung nach oben', alg:'F2'}],
+    text:['Der erste Schritt ist das weisse Kreuz. Du baust es über einen Umweg: zuerst das <b>Gänseblümchen</b>, also die gelbe Mitte oben mit den vier weissen Kanten rundherum. Halte Gelb oben und schau nur auf die vier Kanten mit Weiss; alles andere ist hier grau.',
+          'Dieser Teil geht nach Gefühl, es gibt keinen festen Griff. Eine Regel gilt immer: <b>Bevor du eine Seite drehst, darf oben auf dieser Seite kein fertiges weisses Blütenblatt liegen</b>, sonst drehst du es wieder weg. Liegt dort eines, drehst du zuerst die obere Ebene, bis ein freier Platz über der Seite steht.',
+          'Fall 1: Die weisse Kante liegt unten und Weiss zeigt nach unten. Halte sie vorne und drehe die Vorderseite um eine halbe Drehung. Sie liegt jetzt oben neben Gelb.'] },
+  { id:'blume-mitte', group:'1 · Weisses Kreuz', nav:'Gänseblümchen: Kante in der Mitte', title:'Gänseblümchen: weisse Kante in der mittleren Ebene',
+    hold:HALT_GELB+' Die weisse Kante liegt in der mittleren Ebene.', setup:'F2 R2 B2 L2 F', expect:'blume', grey:'kreuz1',
+    segs:[{lab:'Eine Vierteldrehung nach oben', alg:"F'"}],
+    text:['Fall 2: Die weisse Kante liegt in der mittleren Ebene. Dann fehlt nur eine Vierteldrehung: Drehe die Seite, auf der die <b>andere</b> Farbe der Kante liegt, so, dass die Kante nach oben wandert.',
+          'Im Beispiel zeigt Weiss nach rechts, die Kante gehört also zur Vorderseite: Vorderseite gegen den Uhrzeigersinn. Ist der Platz oben schon mit Weiss besetzt, drehst du vorher die obere Ebene weiter.'] },
+  { id:'blume-seite-unten', group:'1 · Weisses Kreuz', nav:'Gänseblümchen: unten, Weiss zur Seite', title:'Gänseblümchen: Kante unten, Weiss zeigt zur Seite',
+    hold:HALT_GELB+' Die weisse Kante liegt unten vorne, Weiss zeigt nach vorne. Der Platz oben vorne ist frei.', setup:"F2 R2 B2 L2 L U' F'", expect:'blume', grey:'kreuz1',
+    segs:[{lab:'Kante in die mittlere Ebene holen', alg:'F'},{lab:'Freien Platz über die linke Seite drehen', alg:'U'},{lab:'Kante nach oben drehen', alg:"L'"}],
+    text:['Fall 3: Die weisse Kante liegt unten, aber Weiss zeigt zur Seite. Sie lässt sich nicht mit einer Drehung einsetzen. Du holst sie zuerst mit einer Vierteldrehung in die mittlere Ebene. Achte davor darauf, dass oben auf dieser Seite kein Blütenblatt liegt.',
+          'Jetzt ist es Fall 2: Du drehst die obere Ebene, bis der freie Platz über der Nachbarseite steht, und drehst die Kante mit einer Vierteldrehung nach oben.'] },
+  { id:'blume-seite-oben', group:'1 · Weisses Kreuz', nav:'Gänseblümchen: oben, Weiss zur Seite', title:'Gänseblümchen: Kante oben, aber Weiss zeigt zur Seite',
+    hold:HALT_GELB+' Die weisse Kante liegt oben vorne, Weiss zeigt nach vorne.', setup:"F2 R2 B2 L2 R' U F'", expect:'blume', grey:'kreuz1',
+    segs:[{lab:'Kante in die mittlere Ebene holen', alg:'F'},{lab:'Freien Platz über die rechte Seite drehen', alg:"U'"},{lab:'Kante nach oben drehen', alg:'R'}],
+    text:['Fall 4: Die weisse Kante liegt schon oben, ist aber verdreht: Weiss zeigt zur Seite statt nach oben. Auch sie holst du mit einer Vierteldrehung in die mittlere Ebene, drehst den freien Platz über die Nachbarseite und drehst die Kante nach oben.',
+          'Wiederhole das, bis alle vier weissen Kanten um die gelbe Mitte liegen. Das Gänseblümchen ist fertig.'] },
+  { id:'kreuz', group:'1 · Weisses Kreuz', nav:'Vom Gänseblümchen zum Kreuz', title:'Weisses Kreuz: vom Gänseblümchen nach unten',
+    hold:HALT_GELB+' Das Gänseblümchen ist fertig.', expect:'solved', grey:'kreuz1',
+    segs:[{lab:'Grüne Kante über die grüne Mitte drehen, dann halbe Drehung', alg:'U2 F2'},{lab:'Orange Kante über die orange Mitte, dann halbe Drehung', alg:'U R2'},{lab:'Rote Kante über die rote Mitte, dann halbe Drehung', alg:"U' L2"},{lab:'Blaue Kante über die blaue Mitte, dann halbe Drehung', alg:"U' B2"}],
+    text:['Jede weisse Kante hat eine zweite Farbe an der Seite. Drehe nur die obere Ebene, bis diese Seitenfarbe über der Mitte derselben Farbe steht.',
+          'Dann drehst du diese Seite um eine halbe Drehung: die Kante landet unten bei Weiss und passt zur Seitenmitte. Das wiederholst du für alle vier Kanten; die schon gesetzten bleiben dabei heil. Im Video drehst du dafür jeweils den ganzen Würfel, sodass die Kante vorne ist. Hier bleibt der Würfel stehen; die blaue Kante siehst du, wenn du den Würfel mit der Maus drehst.',
+          'Am Schluss ist unten das weisse Kreuz, und jede Kante passt zu ihrer Seitenmitte.'] },
+  { id:'ecke1', group:'2 · Weisse Ecken', nav:'Weiss zeigt nach rechts', title:'Weisse Ecke: Weiss zeigt nach rechts',
+    hold:HALT_GELB+' Die Ecke steht vorne rechts oben, genau über ihrem Platz.', expect:'solved', grey:'ecken', target:[1,1,1],
+    segs:mal(A,1,'Grundgriff'),
+    text:['Suche oben eine Ecke mit Weiss. Ihre zwei anderen Farben sagen, wohin sie gehört: zwischen die beiden Mitten mit diesen Farben. Halte den Würfel so, dass dieser Platz vorne rechts unten ist, und drehe die obere Ebene, bis die Ecke direkt darüber steht.',
+          'Dann machst du den Grundgriff und schaust nach jedem Mal kurz hin. Zeigt Weiss nach rechts, reicht ein Mal.',
+          '<b>Und Weiss nach links?</b> Das gibt es in dieser Haltung nicht: Eine Ecke vorne rechts oben hat nur drei Flächen, und die zeigen nach rechts, nach oben und nach vorne. Siehst du Weiss nach links zeigen, steht die Ecke vorne <b>links</b>. Dann drehst du den ganzen Würfel eine Vierteldrehung, bis sie vorne rechts über ihrem Platz steht (Weiss zeigt dann nach vorne), oder du nimmst die Abkürzung mit der linken Seite.'] },
+  { id:'ecke3', group:'2 · Weisse Ecken', nav:'Weiss zeigt nach oben', title:'Weisse Ecke: Weiss zeigt nach oben',
+    hold:HALT_GELB+' Die Ecke steht vorne rechts oben, genau über ihrem Platz.', expect:'solved', grey:'ecken', target:[1,1,1],
+    segs:mal(A,3,'Grundgriff'),
+    text:['Zeigt Weiss nach oben, braucht es den Grundgriff drei Mal. Du musst nicht zählen: wiederhole ihn einfach, bis die Ecke unten sitzt und Weiss nach unten zeigt.'] },
+  { id:'ecke5', group:'2 · Weisse Ecken', nav:'Weiss zeigt nach vorne', title:'Weisse Ecke: Weiss zeigt nach vorne',
+    hold:HALT_GELB+' Die Ecke steht vorne rechts oben, genau über ihrem Platz.', expect:'solved', grey:'ecken', target:[1,1,1],
+    segs:mal(A,5,'Grundgriff'),
+    text:['Zeigt Weiss nach vorne, braucht es den Grundgriff fünf Mal. Auch hier gilt: wiederholen, bis die Ecke richtig sitzt.'] },
+  { id:'ecke-links', group:'2 · Weisse Ecken', nav:'Abkürzung: Weiss nach vorne, mit links', title:'Weisse Ecke: Abkürzung mit der linken Seite', view:'links',
+    hold:HALT_GELB+' Die Ecke steht vorne links oben über ihrem Platz, Weiss zeigt nach links.', expect:'solved', grey:'ecken', target:[-1,1,1],
+    segs:[{lab:'Drei Drehungen mit der linken Seite', alg:"L' U' L"}],
+    text:['Zeigt Weiss nach vorne, braucht der Grundgriff fünf Durchgänge (20 Drehungen). Kürzer: Drehe den ganzen Würfel eine Vierteldrehung, sodass die Ecke vorne <b>links</b> oben über ihrem Platz steht. Weiss zeigt jetzt nach links.',
+          'Dann genügt das Spiegelbild des Grundgriffs ohne die letzte Drehung: linke Seite hoch, oben nach rechts, linke Seite runter. Nötig ist die Abkürzung nicht; der Grundgriff führt immer zum Ziel.'] },
+  { id:'ecke4', group:'2 · Weisse Ecken', nav:'Unten verdreht: Weiss nach vorne', title:'Weisse Ecke: unten verdreht, Weiss zeigt nach vorne',
+    hold:HALT_GELB+' Die verdrehte Ecke ist vorne rechts unten, Weiss zeigt nach vorne.', expect:'solved', grey:'ecken', target:[1,1,1],
+    segs:mal(A,4,'Grundgriff'),
+    text:['Eine Ecke sitzt unten schon am richtigen Platz, ist aber verdreht. Dafür gibt es zwei Richtungen und nur eine Lösung: Du hältst die Ecke vorne rechts unten und wiederholst den Grundgriff. Zeigt Weiss nach vorne, braucht es vier Durchgänge; zeigt Weiss nach rechts, zwei (nächste Animation).',
+          'Du musst die Richtung also nicht erkennen: Grundgriff wiederholen und nach jedem Mal hinschauen, bis Weiss nach unten zeigt.'] },
+  { id:'ecke2', group:'2 · Weisse Ecken', nav:'Unten verdreht: Weiss nach rechts', title:'Weisse Ecke: unten verdreht, Weiss zeigt nach rechts',
+    hold:HALT_GELB+' Die verdrehte Ecke ist vorne rechts unten, Weiss zeigt nach rechts.', expect:'solved', grey:'ecken', target:[1,1,1],
+    segs:mal(A,2,'Grundgriff'),
+    text:['Sitzt eine Ecke schon unten am richtigen Platz, aber Weiss zeigt zur Seite, hältst du sie vorne rechts unten und wiederholst den Grundgriff, bis Weiss nach unten zeigt. Zeigt Weiss nach rechts, sind es zwei Mal; zeigt Weiss nach vorne, vier Mal (vorherige Animation).',
+          'Sitzt unten eine <b>falsche</b> Ecke (die Seitenfarben passen nicht zu den Mitten), hältst du sie ebenfalls vorne rechts unten und machst den Grundgriff ein Mal. Sie liegt danach oben, und du setzt sie wie gewohnt an ihren Platz.'] },
+  { id:'mitte-r', group:'3 · Zweite Ebene', nav:'Kante nach rechts', title:'Zweite Ebene: Kante nach rechts einsetzen',
+    hold:HALT_GELB+' Die Kante steht oben vorne, ihre vordere Farbe passt zur Mitte.', expect:'solved', grey:'ebene2',
+    segs:[{lab:'Teil 1: Kante wegschicken und Ecke hochholen', alg:"U R U' R'"},{lab:'Teil 2: beide zusammen einsetzen', alg:"F R' F' R"}],
+    text:['Suche oben eine Kante <b>ohne Gelb</b>. Drehe die obere Ebene, bis die vordere Farbe der Kante auf die Mitte derselben Farbe trifft. Die Farbe oben auf der Kante zeigt, wohin sie gehört: nach rechts oder nach links.',
+          'Nach rechts: links, hoch, rechts, runter. Dann Vorderseite im Uhrzeigersinn, runter, Vorderseite zurück, hoch.',
+          '<b>Achtung, das ist richtig so:</b> Nach Teil 1 fehlt unten vorne rechts die weisse Ecke, die weisse Ebene sieht dort offen aus. Die Ecke sitzt jetzt oben neben der Kante. Erst Teil 2 setzt beide zusammen wieder ein. Der Griff geht nur auf, wenn du alle acht Drehungen machst und den Würfel dabei nicht in der Hand drehst: dieselbe Farbe bleibt vorne.',
+          '<b>Häufigster Fehler:</b> In Teil 2 geht die rechte Seite zuerst <b>runter</b> und am Schluss <b>hoch</b>, also umgekehrt wie in Teil 1. Wer sie in Teil 2 zuerst hoch dreht, zerstört die weisse Fläche.'] },
+  { id:'mitte-l', group:'3 · Zweite Ebene', nav:'Kante nach links', title:'Zweite Ebene: Kante nach links einsetzen', view:'links',
+    hold:HALT_GELB+' Die Kante steht oben vorne, ihre vordere Farbe passt zur Mitte.', expect:'solved', grey:'ebene2',
+    segs:[{lab:'Teil 1: Kante wegschicken und Ecke hochholen', alg:"U' L' U L"},{lab:'Teil 2: beide zusammen einsetzen', alg:"F' L F L'"}],
+    text:['Das Spiegelbild: rechts, linke Seite hoch, links, linke Seite runter. Dann Vorderseite gegen den Uhrzeigersinn, linke Seite runter, Vorderseite zurück, linke Seite hoch.',
+          '<b>Keine Kante ohne Gelb oben?</b> Oder eine Kante sitzt in der Mitte am falschen Platz oder verdreht? Dann setzt du mit demselben Griff irgendeine gelbe Kante an diesen Platz. Die gesuchte Kante kommt dabei nach oben, und du setzt sie normal ein. Die nächste Animation zeigt das Zug um Zug.'] },
+  { id:'mitte-verdreht', group:'3 · Zweite Ebene', nav:'Kante sitzt in der Mitte verdreht', title:'Zweite Ebene: Kante sitzt schon in der Mitte, aber verdreht', orient:"y'",
+    hold:HALT_GELB+' Rot vorne, Grün rechts. Die rot-grüne Kante sitzt vorne rechts in der mittleren Ebene, zeigt aber Grün nach vorne und Rot nach rechts.', expect:'solved', grey:'ebene2',
+    segs:[{lab:'Griff «nach rechts», Teil 1: irgendeine obere Kante wegschicken und Ecke hochholen', alg:"U R U' R'"},{lab:'Teil 2: einsetzen. Die verdrehte Kante liegt danach oben hinten', alg:"F R' F' R"},{lab:'Obere Ebene zweimal: die Kante kommt nach vorne, Rot trifft auf Rot', alg:'U2'},{lab:'Nochmals Griff «nach rechts», Teil 1', alg:"U R U' R'"},{lab:'Teil 2: Jetzt sitzt die Kante richtig', alg:"F R' F' R"}],
+    text:['Eine Kante der mittleren Ebene liegt nicht oben, sondern steckt schon in der mittleren Ebene: am richtigen Platz, aber verdreht (wie hier), oder an einem falschen Platz. Du kannst sie dort nicht drehen. Du holst sie zuerst nach oben und setzt sie dann normal ein.',
+          '<b>Herausholen:</b> Halte den Würfel so, dass die Kante vorne rechts in der mittleren Ebene sitzt, und mache den Griff «Kante nach rechts» ein Mal, egal welche Kante gerade oben vorne liegt. Diese obere Kante wandert an den Platz, und die verdrehte Kante kommt dafür nach oben; sie liegt danach oben hinten.',
+          '<b>Einsetzen:</b> Jetzt ist es der gewohnte Fall. Im Beispiel drehst du die obere Ebene zweimal: Die Kante liegt oben vorne, Rot trifft auf die rote Mitte, Grün zeigt nach oben und gehört nach rechts. Also derselbe Griff «nach rechts» noch einmal. Den Würfel drehst du dabei nie in der Hand: Rot bleibt vorne.',
+          'Sitzt die Kante an einem <b>falschen</b> Platz, holst du sie genau gleich heraus. Danach drehst du die obere Ebene, bis ihre Seitenfarbe auf die Mitte derselben Farbe trifft, hältst diese Seite vorne und setzt sie nach rechts oder nach links ein.'] },
+  { id:'gk-balken', group:'4 · Gelbes Kreuz', nav:'Balken', title:'Gelbes Kreuz: aus dem Balken',
+    hold:HALT_GELB+' Der Balken liegt quer, von links nach rechts.', expect:'solved', grey:'gelb',
+    segs:[{lab:'Vorderseite drehen', alg:'F'},{lab:'Grundgriff', alg:A},{lab:'Vorderseite zurück', alg:"F'"}],
+    text:['Schau nur auf die gelben Kanten oben, nicht auf die Ecken. Es gibt vier Bilder: Kreuz (fertig), Balken, V oder nur der Punkt in der Mitte.',
+          'Balken: quer halten. Vorderseite im Uhrzeigersinn, Grundgriff, Vorderseite zurück.'] },
+  { id:'gk-v', group:'4 · Gelbes Kreuz', nav:'V (Winkel)', title:'Gelbes Kreuz: aus dem V',
+    hold:HALT_GELB+' Die zwei gelben Kanten des V liegen hinten und links.', expect:'solved', grey:'gelb',
+    segs:[{lab:'1. Mal: Balkengriff (es entsteht der Balken, schon quer)', alg:KREUZ_F},{lab:'2. Mal: Balkengriff', alg:KREUZ_F}],
+    text:['V: so halten, dass die zwei gelben Kanten hinten und links liegen. Dann machst du denselben Griff wie beim Balken, und zwar zwei Mal hintereinander: Nach dem ersten Mal liegt der Balken schon quer, nach dem zweiten ist das Kreuz fertig.',
+          'So brauchst du für das ganze gelbe Kreuz nur einen einzigen Griff.'] },
+  { id:'gk-punkt', group:'4 · Gelbes Kreuz', nav:'Punkt', title:'Gelbes Kreuz: aus dem Punkt',
+    hold:HALT_GELB+' Beliebige Seite vorne.', expect:'solved', grey:'gelb',
+    segs:[{lab:'1. Mal: Balkengriff (es entsteht ein V vorne rechts)', alg:KREUZ_F},{lab:'Das V nach hinten links drehen', alg:'U2'},{lab:'2. Mal: Balkengriff', alg:KREUZ_F},{lab:'3. Mal: Balkengriff', alg:KREUZ_F}],
+    text:['Punkt: wieder derselbe Griff. Nach dem ersten Mal entsteht ein V vorne rechts. Du drehst die obere Ebene um eine halbe Drehung, damit das V hinten links liegt, und machst den Griff noch zwei Mal.',
+          'Schneller geht es mit der Abkürzung für das V (nächste Animation): Das V liegt nach dem ersten Griff schon richtig dafür.'] },
+  { id:'gk-v-kurz', group:'4 · Gelbes Kreuz', nav:'Abkürzung für das V', title:'Gelbes Kreuz: Abkürzung für das V',
+    hold:HALT_GELB+' Die zwei gelben Kanten des V liegen vorne und rechts.', expect:'solved', grey:'gelb',
+    segs:[{lab:'Vordere zwei Ebenen drehen', alg:'f'},{lab:'Grundgriff', alg:A},{lab:'Vordere zwei Ebenen zurück', alg:"f'"}],
+    text:['Wenn du magst, sparst du beim V sechs Drehungen: So halten, dass die zwei gelben Kanten vorne und rechts liegen. Dann drehst du die <b>vorderen zwei Ebenen</b> zusammen im Uhrzeigersinn, machst den Grundgriff und drehst die zwei Ebenen zurück.',
+          'Das ist der Weg aus dem Video. Er ist kürzer, verlangt aber eine neue Drehung. Nötig ist er nicht.'] },
+  { id:'kanten-video', group:'5 · Gelbe Kanten', nav:'Zwei passen nebeneinander', title:'Gelbes Kreuz ausrichten: zwei passende Kanten nebeneinander',
+    hold:HALT_GELB+' Die zwei passenden Kanten sind hinten und rechts.', expect:'solved', grey:'gelb',
+    segs:[{lab:'Kantengriff', alg:KANTEN},{lab:'Obere Ebene ausrichten', alg:'U'}],
+    text:['Das gelbe Kreuz liegt oben, aber die Seitenfarben der vier gelben Kanten passen noch nicht zu den Mitten darunter. Ziel dieses Schritts: Jede gelbe Kante steht über der Mitte mit ihrer Seitenfarbe. Schau nur auf die Kanten, nicht auf die Ecken.',
+          '<b>Zuerst drehen und zählen:</b> Drehe nur die obere Ebene und suche die Stellung, in der möglichst viele Kanten passen. Passen alle vier, ist der Schritt fertig. Sonst bringst du immer genau zwei hin, und es gibt zwei Fälle: Die zwei liegen nebeneinander (diese Animation) oder gegenüber (nächste Animation).',
+          '<b>Die zwei liegen nebeneinander:</b> Halte den Würfel so, dass die zwei passenden hinten und rechts sind; die zwei falschen liegen vorne und links. Dann der Kantengriff: hoch, links, runter, links, hoch, rechts, rechts, runter. Zum Schluss die obere Ebene einmal nach links, und alle vier passen.',
+          '<b>So merkst du dir den Griff</b> (aus dem Video): Die rechte Seite holt den weissen Stein vorne rechts nach oben und setzt ihn wieder ein, und das zweimal. Beim ersten Mal drehst du oben vor und nach dem Einsetzen je einmal nach links, beim zweiten Mal vor dem Einsetzen zweimal.'] },
+  { id:'kanten-gegen', group:'5 · Gelbe Kanten', nav:'Zwei passen gegenüber', title:'Gelbes Kreuz ausrichten: zwei passende Kanten gegenüber',
+    hold:HALT_GELB+' Die zwei passenden Kanten sind vorne und hinten.', expect:'solved', grey:'gelb',
+    segs:[{lab:'1. Mal: Kantengriff (danach passen vorne und rechts)', alg:KANTEN},{lab:'Ganzen Würfel drehen: die zwei passenden nach hinten und rechts', alg:"y'"},{lab:'2. Mal: Kantengriff', alg:KANTEN},{lab:'Obere Ebene ausrichten', alg:'U'}],
+    text:['Liegen die zwei passenden Kanten gegenüber, hältst du sie vorne und hinten und machst den Kantengriff ein Mal.',
+          'Danach passen zwei Kanten nebeneinander: vorne und rechts. Jetzt ist es der Fall der vorherigen Animation. Drehe den <b>ganzen Würfel</b> eine Vierteldrehung, sodass die zwei passenden hinten und rechts sind, mache den Kantengriff noch einmal und drehe zum Schluss die obere Ebene einmal nach links.',
+          'Siehst du nach dem ersten Griff nicht sofort zwei passende, drehst du die obere Ebene, bis wieder zwei passen; sie liegen dann nebeneinander.'] },
+  { id:'kanten1', group:'5 · Gelbe Kanten', nav:'Anderer Einstieg: eine Kante vorne', title:'Gelbe Kanten: anderer Einstieg mit einer passenden Kante',
+    hold:HALT_GELB+' Die eine passende Kante ist vorne.', expect:'solved', grey:'gelb',
+    segs:mal(KANTEN,1,'Kantengriff'),
+    text:['Dieser Einstieg stammt aus dem ersten Video und benutzt denselben Griff. Du brauchst ihn nicht, wenn du mit den zwei passenden Kanten arbeitest.','Drehe die obere Ebene, bis <b>genau eine</b> gelbe Kante mit ihrer Seitenfarbe zur Mitte passt. Passen zwei nebeneinander, drehst du weiter, bis es nur noch eine ist. Passen alle vier, ist der Schritt fertig.',
+          'Halte die passende Kante vorne: hoch, links, runter, links, hoch, rechts, rechts, runter. Stimmt es danach noch nicht, wiederholst du den Griff einmal (nächste Animation).',
+          '<b>Zwei gegenüberliegende passen</b> und nie nur eine? Dann machst du den Griff einmal aus beliebiger Haltung und suchst danach wieder die eine passende Kante.'] },
+  { id:'kanten2', group:'5 · Gelbe Kanten', nav:'Anderer Einstieg: zwei Durchgänge', title:'Gelbe Kanten: anderer Einstieg, der Griff zwei Mal',
+    hold:HALT_GELB+' Die eine passende Kante ist vorne.', expect:'solved', grey:'gelb',
+    segs:mal(KANTEN,2,'Kantengriff'),
+    text:['Die drei anderen Kanten wandern bei jedem Griff einen Platz weiter. Je nach Lage braucht es deshalb ein oder zwei Durchgänge. Die Haltung bleibt gleich.'] },  { id:'gecken1', group:'6 · Gelbe Ecken an den Platz', nav:'Eine Ecke stimmt', title:'Gelbe Ecken an den richtigen Platz',
+    hold:HALT_GELB+' Die Ecke am richtigen Platz ist vorne links.', expect:'solved', grey:'none', view:'links',
+    segs:[{lab:'Paar 1: rechte Seite hoch, oben nach rechts', alg:"R U'"},{lab:'Paar 2: linke Seite hoch, oben nach links', alg:"L' U"},{lab:'Paar 3: rechte Seite runter, oben nach rechts', alg:"R' U'"},{lab:'Linke Seite runter', alg:'L'},{lab:'Obere Ebene ausrichten', alg:'U'}],
+    text:['Eine <b>gute Ecke</b> sitzt zwischen den drei Mitten mit ihren drei Farben. Beispiel: Die Ecke gelb-orange-blau ist gut, wenn sie zwischen der gelben, der orangen und der blauen Mitte sitzt, auch wenn sie verdreht ist und Gelb zur Seite zeigt. Sitzt die Ecke gelb-rot-grün an einer Stelle, neben der keine grüne Mitte liegt, ist sie schlecht. Du schaust also nur, <b>welche drei Farben</b> die Ecke hat, nicht wohin sie zeigen.',
+          'Prüfe so alle vier oberen Ecken. Es gibt nur drei Ergebnisse: alle vier gut (Schritt fertig), genau eine gut, oder keine gut. Zwei oder drei gute gibt es nicht; zählst du so, passen die gelben Kanten aus Schritt 5 noch nicht alle zu ihren Mitten.',
+          '<b>Eine gute Ecke:</b> Halte sie vorne links oben. Der Griff besteht aus vier Paaren, die Hände wechseln sich ab: rechte Seite hoch, oben nach rechts. Linke Seite hoch, oben nach links. Rechte Seite runter, oben nach rechts. Linke Seite runter. Zum Schluss die obere Ebene einmal nach links, damit die Kanten wieder passen.',
+          'Prüfe danach die Ecken neu. Die gute Ecke vorne links bleibt, die drei anderen sind einen Platz weitergewandert. Sind noch nicht alle gut, wiederholst du den Griff in derselben Haltung (nächste Animation).',
+          '<b>Keine gute Ecke?</b> Das ist der zweite Fall; ihn zeigt die Animation «Keine gute Ecke».'] },
+  { id:'gecken2', group:'6 · Gelbe Ecken an den Platz', nav:'Zwei Durchgänge nötig', title:'Gelbe Ecken: der Griff zwei Mal',
+    hold:HALT_GELB+' Die Ecke am richtigen Platz ist vorne links.', expect:'solved', grey:'none', view:'links',
+    segs:[{lab:'1. Mal: Eckengriff', alg:ECKEN},{lab:'Obere Ebene ausrichten', alg:'U'},{lab:'2. Mal: Eckengriff', alg:ECKEN},{lab:'Obere Ebene ausrichten', alg:'U'}],
+    text:['Die drei anderen Ecken wandern bei jedem Griff einen Platz weiter. Je nach Lage braucht es ein oder zwei Durchgänge.'] },
+  { id:'gecken0', group:'6 · Gelbe Ecken an den Platz', nav:'Keine gute Ecke', title:'Gelbe Ecken: keine gute Ecke', view:'links',
+    hold:HALT_GELB+' Keine der vier oberen Ecken ist gut. Beliebige Seite vorne.', expect:'solved', grey:'none',
+    segs:[{lab:'1. Mal: Eckengriff aus beliebiger Haltung', alg:ECKEN},{lab:'Obere Ebene ausrichten (jetzt ist genau eine Ecke gut, hier hinten links)', alg:'U'},{lab:'Ganzen Würfel drehen: die gute Ecke nach vorne links', alg:"y'"},{lab:'2. Mal: Eckengriff', alg:ECKEN},{lab:'Obere Ebene ausrichten', alg:'U'}],
+    text:['Der zweite Fall aus dem Video: Du findest <b>keine</b> gute Ecke. Dann machst du denselben Eckengriff einmal, egal welche Seite vorne ist, und drehst die obere Ebene einmal nach links.',
+          'Prüfe die vier Ecken neu: Jetzt ist genau eine gut. Drehe den <b>ganzen Würfel</b>, bis sie vorne links oben ist, und mache den Griff wie im ersten Fall. Im Beispiel liegt die gute Ecke nach dem ersten Griff hinten links; bei dir kann sie an einer anderen Stelle liegen.',
+          'Sind danach noch nicht alle vier gut, wiederholst du den Griff in derselben Haltung.'] },
+  { id:'schluss2', group:'7 · Gelbe Ecken drehen', nav:'Zwei Ecken verdreht', title:'Schluss: zwei verdrehte Ecken', orient:'z2',
+    hold:'Haltung: Würfel umdrehen. Weiss oben, Gelb unten. Eine verdrehte Ecke ist vorne rechts unten.', expect:'solved', grey:'none',
+    segs:[...mal(A,2,'Grundgriff'),{lab:'Nur die untere Ebene drehen: nächste verdrehte Ecke nach vorne rechts', alg:'D'},...mal(A,4,'Grundgriff'),{lab:'Untere Ebene ausrichten', alg:"D'"}],
+    text:['Drehe den Würfel um: Weiss oben. Halte eine verdrehte gelbe Ecke vorne rechts unten und wiederhole den Grundgriff, bis bei dieser Ecke Gelb nach unten zeigt (zwei oder vier Mal). Mache den Grundgriff immer ganz fertig, auch das letzte «rechts».',
+          'Der Rest des Würfels sieht jetzt durcheinander aus. Das ist richtig so. <b>Drehe den Würfel nicht in der Hand</b>, dieselbe Seite bleibt vorne. Du drehst nur die untere Ebene, bis die nächste verdrehte Ecke vorne rechts unten ist, und wiederholst den Grundgriff. Nach der letzten Ecke ist alles wieder ganz; zum Schluss richtest du die untere Ebene aus.'] },
+  { id:'schluss3', group:'7 · Gelbe Ecken drehen', nav:'Drei Ecken verdreht', title:'Schluss: drei verdrehte Ecken', orient:'z2',
+    hold:'Haltung: Weiss oben, Gelb unten. Eine verdrehte Ecke ist vorne rechts unten.', expect:'solved', grey:'none',
+    segs:[...mal(A,2,'Grundgriff'),{lab:'Untere Ebene drehen: nächste Ecke holen', alg:'D'},...mal(A,2,'Grundgriff'),{lab:'Untere Ebene drehen: nächste Ecke holen', alg:'D'},...mal(A,2,'Grundgriff'),{lab:'Untere Ebene ausrichten', alg:'D2'}],
+    text:['Gleiches Vorgehen mit drei Ecken: Grundgriff, bis Gelb unten ist, untere Ebene weiterdrehen, wieder Grundgriff. Eine schon richtige Ecke überspringst du, indem du die untere Ebene einfach weiterdrehst.'] },
+  { id:'v-fisch1', group:VAR, nav:'A · Fisch: ein Mal', title:'Variante, Teil A: gelbe Fläche mit dem Fischgriff',
+    hold:HALT_GELB+' Der Fisch zeigt mit dem Kopf nach vorne links; vorne rechts zeigt Gelb nach vorne.', expect:'solved', grey:'none',
+    segs:[{lab:'Fischgriff', alg:FISCH}],
+    text:['Diese Gruppe ist ein <b>anderer Weg für die Schritte 5 bis 7</b>, nach dem Artikel von moms-blog.de. Er beginnt nach dem gelben Kreuz und ersetzt die Schritte 5, 6 und 7 als Ganzes; die drei Teile A, B und C lassen sich nicht mit den Schritten aus dem Video mischen. Vorteil: Der Würfel sieht zwischendurch nie zerstört aus. Nachteil: zwei Griffe mit je zwölf Drehungen.',
+          'Teil A macht die ganze obere Fläche gelb. Der <b>Fisch</b> ist das Bild mit dem gelben Kreuz und genau einer gelben Ecke; die Ecke ist der Kopf. Halte den Kopf vorne links. Der Fischgriff: hoch, links, runter, links, hoch, links, links, runter. Das ist fast der Kantengriff aus Schritt 5, nur drehst du am Schluss zweimal nach links statt nach rechts.',
+          '<b>Kein Fisch zu sehen?</b> Bei null gelben Ecken oben hältst du den Würfel so, dass die Ecke vorne links Gelb nach links zeigt; bei zwei gelben Ecken oben so, dass die Ecke vorne links Gelb nach vorne zeigt. Ein Fischgriff, und der Fisch ist da.'] },
+  { id:'v-fisch2', group:VAR, nav:'A · Fisch: zwei Mal', title:'Variante, Teil A: der Fisch schaut zur anderen Seite',
+    hold:HALT_GELB+' Kopf des Fisches vorne links; vorne rechts zeigt Gelb nach rechts.', expect:'solved', grey:'none',
+    segs:[{lab:'1. Mal: Fischgriff (es bleibt ein Fisch)', alg:FISCH},{lab:'Kopf wieder nach vorne links drehen', alg:'U2'},{lab:'2. Mal: Fischgriff', alg:FISCH}],
+    text:['Zeigt die Ecke vorne rechts Gelb nach rechts statt nach vorne, bleibt nach dem ersten Fischgriff ein Fisch. Du drehst seinen Kopf wieder nach vorne links und machst den Griff noch einmal.',
+          'Die Regel ist also immer dieselbe: Kopf nach vorne links, Fischgriff, und das so oft, bis alles gelb ist.'] },
+  { id:'v-fisch0', group:VAR, nav:'A · noch kein Fisch', title:'Variante, Teil A: noch kein Fisch',
+    hold:HALT_GELB+' Keine gelbe Ecke oben; die Ecke vorne links zeigt Gelb nach links.', expect:'solved', grey:'none',
+    segs:[{lab:'1. Mal: Fischgriff (es entsteht ein Fisch)', alg:FISCH},{lab:'Kopf nach vorne links drehen', alg:'U'},{lab:'2. Mal: Fischgriff', alg:FISCH}],
+    text:['Ein Beispiel ohne gelbe Ecke oben: Die Ecke vorne links zeigt Gelb nach links. Nach einem Fischgriff ist der Fisch da, und du fährst fort wie gewohnt.'] },
+  { id:'v-lrrl1', group:VAR, nav:'B · Kanten: ein Mal', title:'Variante, Teil B: gelbe Kanten an die richtige Seite',
+    hold:HALT_GELB+' Die eine passende Kante ist vorne.', expect:'solved', grey:'gelb',
+    segs:[{lab:'Links-rechts-rechts-links-Griff', alg:LRRL}],
+    text:['Die obere Fläche ist ganz gelb. Drehe die obere Ebene, bis genau eine Kante mit ihrer Seitenfarbe zur Mitte passt, und halte diese Seite vorne. Passen alle vier, ist Teil B fertig.',
+          'Der Griff: runter, links, runter, rechts, runter, rechts, runter, links, dann hoch, links, runter, runter. Die rechte Seite geht also viermal hintereinander runter, und dazwischen dreht die obere Ebene links, rechts, rechts, links. Stimmt es danach noch nicht, wiederholst du den Griff einmal.'] },
+  { id:'v-lrrl2', group:VAR, nav:'B · Kanten: zwei Mal', title:'Variante, Teil B: der Griff zwei Mal',
+    hold:HALT_GELB+' Die eine passende Kante ist vorne.', expect:'solved', grey:'gelb',
+    segs:[{lab:'1. Mal: Links-rechts-rechts-links-Griff', alg:LRRL},{lab:'2. Mal: Links-rechts-rechts-links-Griff', alg:LRRL}],
+    text:['Die drei anderen Kanten wandern bei jedem Griff einen Platz weiter. Je nach Lage braucht es ein oder zwei Durchgänge; die Haltung bleibt gleich.'] },
+  { id:'v-tel1', group:VAR, nav:'C · Ecken: ein Mal', title:'Variante, Teil C: die letzten Ecken mit dem Telefongriff', orient:"x'",
+    hold:'Haltung: Gelb zeigt zu dir (nicht nach oben). Die Ecke oben links stimmt schon.', expect:'solved', grey:'none',
+    segs:[{lab:'Telefongriff', alg:TELEFON}],
+    text:['Kippe den Würfel, sodass die gelbe Fläche zu dir zeigt. Suche die Ecke, die schon ganz richtig sitzt, und halte sie oben links. Gibt es keine, machst du den Griff einmal aus beliebiger Haltung; danach stimmt eine.',
+          'Der Griff: hoch, oben nach rechts, hoch. Untere Ebene halb. Runter, oben nach links, hoch. Untere Ebene halb. Rechte Seite halb. Die gelbe Fläche bleibt dabei die ganze Zeit gelb. Stimmt es danach noch nicht, wiederholst du den Griff einmal.'] },
+  { id:'v-tel2', group:VAR, nav:'C · Ecken: zwei Mal', title:'Variante, Teil C: der Telefongriff zwei Mal', orient:"x'",
+    hold:'Haltung: Gelb zeigt zu dir. Die Ecke oben links stimmt schon.', expect:'solved', grey:'none',
+    segs:[{lab:'1. Mal: Telefongriff', alg:TELEFON},{lab:'2. Mal: Telefongriff', alg:TELEFON}],
+    text:['Die drei anderen Ecken wandern bei jedem Griff einen Platz weiter. Je nach Lage braucht es ein oder zwei Durchgänge. Danach ist der Würfel gelöst.'] }
+];
+// Merksprüche (eigene, nicht aus dem Video). Bild: rechte Seite = Lift, obere Ebene = Deckel, Vorderseite = Tür.
+const MERK_ECKE = 'Ecke über ihr Loch, dann Lift fahren, bis sie sitzt.';
+const MERK_BLUME = 'Erst Platz machen, dann drehen.';
+const MERK_KANTEN = 'Hoch-links-runter, links. Hoch-rechts-rechts, runter. Also: zweimal links, dann zweimal rechts.';
+const MERK_GECKEN = 'Rechter Lift hoch, linker Lift hoch, rechter runter, linker runter. Dazwischen pendelt der Deckel: rechts, links, rechts.';
+const MERK_MITTE = '«Weg vom Ziel, das Ziel geht hoch, zurück zum Ziel, das Ziel geht runter.» (moms-blog.de) Dann: Tür auf, Ziel runter, Tür zu, Ziel hoch. Das Ziel ist die Seite, auf die die Kante soll; die Tür ist die Vorderseite. Gilt nach rechts und nach links.';
+const MERK_FISCH = 'Kopf nach vorne links. Hoch-links-runter, links. Hoch-links-links, runter.';
+const MERK_LRRL = 'Viermal runter, dazwischen der Deckel: links, rechts, rechts, links. Dann hoch, links, runter, runter.';
+const MERK_TEL = 'Hoch, rechts, hoch. Boden halb. Runter, links, hoch. Boden halb. Rechts halb.';
+const MERK_SCHLUSS ='Würfel festhalten, nur der Boden dreht. Den Grundgriff immer zu Ende machen.';
+const MERK = {
+  teile:'Die Mitten sind der Kompass: Sie zeigen, welche Farbe wohin gehört.',
+  griff:'Lift hoch, Deckel weg, Lift runter, Deckel zu. (Rechte Seite = Lift, obere Ebene = Deckel.)',
+  'blume-unten':MERK_BLUME, 'blume-mitte':MERK_BLUME, 'blume-seite-unten':MERK_BLUME, 'blume-seite-oben':MERK_BLUME,
+  kreuz:'Farbe über Farbe, dann halb herum.',
+  ecke1:MERK_ECKE, ecke3:MERK_ECKE, ecke5:MERK_ECKE, ecke2:MERK_ECKE, ecke4:MERK_ECKE,
+  'mitte-r':MERK_MITTE, 'mitte-l':MERK_MITTE,
+  'mitte-verdreht':'Erst raus, dann richtig rein: Griff nach rechts, oben zweimal, Griff nach rechts.',
+  'gk-balken':'Tür auf, Grundgriff, Tür zu.',
+  'gk-v':'Tür auf, Grundgriff, Tür zu. Und gleich nochmals.',
+  'gk-punkt':'Dreimal Tür auf, Grundgriff, Tür zu. Nach dem ersten Mal das V nach hinten links drehen.',
+  'gk-v-kurz':'Doppeltür auf, Grundgriff, Doppeltür zu.',
+  'ecke-links':'Spiegelbild mit dem linken Lift: Lift hoch, Deckel weg, Lift runter.',
+  'v-fisch1':MERK_FISCH, 'v-fisch2':MERK_FISCH, 'v-fisch0':MERK_FISCH, 'v-lrrl1':MERK_LRRL, 'v-lrrl2':MERK_LRRL, 'v-tel1':MERK_TEL, 'v-tel2':MERK_TEL,
+  kanten1:MERK_KANTEN, kanten2:MERK_KANTEN, 'kanten-video':MERK_KANTEN, 'kanten-gegen':MERK_KANTEN, gecken1:MERK_GECKEN, gecken2:MERK_GECKEN, gecken0:MERK_GECKEN, schluss2:MERK_SCHLUSS, schluss3:MERK_SCHLUSS
+};
+// Kontrolle je Schritt: was stimmen muss, bevor es weitergeht.
+const KONTROLLE = {
+  '1 · Weisses Kreuz':'Unten liegt das weisse Kreuz, <b>und</b> auf jeder der vier Seiten hat die untere Kante dieselbe Farbe wie die Mitte darüber. Ein Kreuz, das nur von unten weiss ist, genügt nicht: Passt eine Seitenfarbe nicht zur Mitte, geht später nichts mehr auf. Dann die Kante mit einer halben Drehung wieder nach oben holen, über ihre Farbe drehen und neu einsetzen.',
+  '2 · Weisse Ecken':'Die untere Fläche ist ganz weiss, <b>und</b> auf jeder Seite bilden die drei unteren Steine mit der Mitte ein T in einer Farbe. Ist die Fläche weiss, aber ein T zweifarbig, sitzt eine Ecke am falschen Platz: Halte sie vorne rechts unten, hole sie mit einem Grundgriff nach oben und setze sie über dem richtigen Platz neu ein. Eine Ecke gehört zwischen die zwei Mitten mit ihren Seitenfarben. Das weisse Kreuz muss dabei heil bleiben; wenn nicht, hast du den Würfel während des Griffs in der Hand gedreht.',
+  '3 · Zweite Ebene':'Vor jedem Griff: Ist die weisse Fläche ganz und stimmen alle vier T? Wenn nicht, zuerst Schritt 2 in Ordnung bringen. Nach jedem Griff sind die weisse Fläche und die T wieder ganz. Am Schluss sind die unteren zwei Ebenen auf allen vier Seiten einfarbig.',
+  '4 · Gelbes Kreuz':'Oben liegt das gelbe Kreuz. Die unteren zwei Ebenen sind unverändert einfarbig.',
+  '5 · Gelbe Kanten':'Alle vier gelben Kanten passen mit ihrer Seitenfarbe zur Mitte. Die unteren zwei Ebenen sind unverändert.',
+  '6 · Gelbe Ecken an den Platz':'Jede obere Ecke sitzt zwischen den drei Mitten mit ihren Farben, auch wenn sie noch verdreht ist. Die gelben Kanten passen weiterhin.'
+};
+// Markierungen: welche Steine gezeigt werden. Ohne Angabe: alle farbigen Steine, die am Ende anders liegen als am Anfang.
+const OHNE = ['kanten-gegen','gecken0','teile','griff','gk-balken','gk-v','gk-punkt','gk-v-kurz','v-fisch1','v-fisch2','v-fisch0'];
+const MARK = { 'blume-unten':[[0,1,1]], 'blume-mitte':[[0,1,1]], 'blume-seite-unten':[[-1,1,0]], 'blume-seite-oben':[[1,1,0]] };
+const SEGMARK = { kreuz:[[[0,1,1]],[[1,1,0]],[[-1,1,0]],[[0,1,-1]]] };
+function isGrey(d, home){
+  const centre = home.filter(v=>v===0).length>=2;
+  if (centre) return false;
+  const top = home[1]===-1, mid = home[1]===0, corner = home.every(v=>v!==0);
+  if (d.grey==='ecken') return (top || mid) && !(d.target && d.target.join()===home.join());
+  if (d.grey==='ebene2') return top;
+  if (d.grey==='gelb') return top && corner;
+  if (d.grey==='kreuz1') return !(home[1]===1 && !corner);
+  return false;
+}
+function cubeAt(d, n){ const fl = demoMoves(d), c = newCube(); applyAlg(c, demoSetup(d)); for (let i=0;i<n;i++) applyMove(c, fl[i].move); return c; }
+function marksFor(d, si){
+  if (OHNE.includes(d.id)) return [];
+  const fl = demoMoves(d); let homes, end = fl.length;
+  if (SEGMARK[d.id]) { homes = SEGMARK[d.id][si]; end = fl.filter(x=>x.seg<=si).length; }
+  else if (MARK[d.id]) homes = MARK[d.id];
+  else { const s = cubeAt(d,0), e = cubeAt(d,end);
+    homes = s.filter((c,i)=>!isGrey(d,c.home) && c.home.filter(v=>v===0).length<2 && JSON.stringify(c.M)!==JSON.stringify(e[i].M)).map(c=>c.home); }
+  const e = cubeAt(d,end);
+  return homes.map((h,k)=>({home:h, target:pos(e.find(c=>c.home.join()===h.join())), n: homes.length>1 ? String(k+1) : ''}));
+}
+function demoMoves(d){ return d.segs.flatMap((s,si)=>parse(s.alg).map(m=>({move:m,seg:si}))); }
+function demoSetup(d){
+  const pre = d.orient ? parse(d.orient) : [];
+  const body = d.setup!==undefined ? parse(d.setup) : inverseMoves(demoMoves(d).map(x=>x.move));
+  return pre.concat(body);
+}
+</script>
+
+<script>
+const COLORS = { gelb:'#ffd500', weiss:'#ffffff', gruen:'#009b48', blau:'#0046ad', orange:'#ff5800', rot:'#b71234', grau:'#8a8f98' };
+const FACE_COLOR = {'0,-1,0':'gelb','0,1,0':'weiss','0,0,1':'gruen','0,0,-1':'blau','1,0,0':'orange','-1,0,0':'rot'};
+const FACES = [
+  {d:[0,0,1],  t:'translateZ(28px)'},
+  {d:[0,0,-1], t:'rotateY(180deg) translateZ(28px)'},
+  {d:[1,0,0],  t:'rotateY(90deg) translateZ(28px)'},
+  {d:[-1,0,0], t:'rotateY(-90deg) translateZ(28px)'},
+  {d:[0,-1,0], t:'rotateX(90deg) translateZ(28px)'},
+  {d:[0,1,0],  t:'rotateX(-90deg) translateZ(28px)'}
+];
+const WORT = {
+  "R":['hoch','rechte Seite hoch'], "R'":['runter','rechte Seite runter'],
+  "R2":['rechts halb','rechte Seite halbe Drehung'], "L2":['links halb','linke Seite halbe Drehung'], "B2":['hinten halb','Rückseite halbe Drehung'],
+  "U":['links','oben nach links'], "U'":['rechts','oben nach rechts'], "U2":['links, links','oben zweimal'],
+  "L'":['links hoch','linke Seite hoch'], "L":['links runter','linke Seite runter'],
+  "F":['vorne ↻','Vorderseite im Uhrzeigersinn'], "F'":['vorne ↺','Vorderseite gegen den Uhrzeigersinn'], "F2":['vorne halb','Vorderseite halbe Drehung'],
+  "f":['vorne zwei ↻','vordere zwei Ebenen im Uhrzeigersinn'], "f'":['vorne zwei ↺','vordere zwei Ebenen zurück'],
+  "y'":['Würfel drehen','ganzen Würfel eine Vierteldrehung nach rechts drehen'],
+  "D":['unten weiter','untere Ebene eine Vierteldrehung'], "D'":['unten zurück','untere Ebene eine Vierteldrehung zurück'], "D2":['unten halb','untere Ebene halbe Drehung']
+};
+const AXN = ['X','Y','Z'];
+const $ = id => document.getElementById(id);
+let cube, els = [], demo, flat, idx = 0, playing = false, busy = false, gen = 0;
+let yaw = -35, pitch = -24;
+
+let markSeg = -1;
+function build(){
+  const root = $('cube'); root.innerHTML = ''; els = []; markSeg = -1;
+  cube.forEach(c => {
+    const e = document.createElement('div'); e.className = 'cubie';
+    const grey = isGrey(demo, c.home);
+    FACES.forEach(f => {
+      const fe = document.createElement('div'); fe.className = 'face'; fe.style.transform = f.t;
+      const ax = f.d.findIndex(v=>v!==0);
+      if (c.home[ax]===f.d[ax]) { const s = document.createElement('i'); s.style.background = COLORS[grey?'grau':FACE_COLOR[f.d.join(',')]]; fe.appendChild(s); }
+      e.appendChild(fe);
+    });
+    root.appendChild(e); els.push(e);
+  });
+}
+// Stein (Ring auf seinen Aufklebern) und Zielplatz (gestrichelter Rahmen, steht fest im Raum)
+function drawMarks(){
+  const si = flat.length ? flat[Math.min(idx, flat.length-1)].seg : 0;
+  if (si===markSeg) return; markSeg = si;
+  const root = $('cube');
+  root.querySelectorAll('.ziel').forEach(z=>z.remove());
+  root.querySelectorAll('i.mk').forEach(s=>{ s.classList.remove('mk'); s.textContent = ''; });
+  const marks = marksFor(demo, si);
+  const layer = $('badges'); layer.innerHTML = ''; badges = [];
+  marks.forEach(m => {
+    const i = cube.findIndex(c=>c.home.join()===m.home.join());
+    els[i].querySelectorAll('i').forEach(s=>{ s.classList.add('mk'); });
+    const tr = `translate3d(${m.target[0]*56}px,${m.target[1]*56}px,${m.target[2]*56}px)`;
+    FACES.forEach(f => {
+      const ax = f.d.findIndex(v=>v!==0); if (m.target[ax]!==f.d[ax]) return;
+      const z = document.createElement('div'); z.className = 'ziel';
+      z.style.transform = `${tr} ${f.t.replace('28px','29.5px')}`;
+      root.appendChild(z);
+    });
+    if (m.n) {  // Zahlen als flache Schildchen über der Szene: immer aufrecht lesbar
+      const anker = document.createElement('div'); anker.className = 'ziel anker'; anker.style.transform = tr; root.appendChild(anker);
+      [['s', els[i], -10], ['z', anker, 10]].forEach(([cls, ref, off]) => {
+        const b = document.createElement('div'); b.className = 'badge '+cls; b.textContent = m.n; layer.appendChild(b);
+        badges.push({b, ref, off});
+      });
+    }
+  });
+  $('legend').style.display = marks.length ? '' : 'none';
+  $('legendZahl').style.display = marks.some(m=>m.n) ? '' : 'none';
+  placeBadges();
+}
+let badges = [];
+function placeBadges(){
+  if (!badges.length) return;
+  const s = $('scene').getBoundingClientRect();
+  badges.forEach(({b, ref, off}) => { const r = ref.getBoundingClientRect();
+    b.style.left = (r.left + r.width/2 - s.left + off) + 'px'; b.style.top = (r.top + r.height/2 - s.top + off) + 'px'; });
+}
+(function tick(){ placeBadges(); requestAnimationFrame(tick); })();
+function baseT(c){ const M=c.M, p=pos(c);
+  return `matrix3d(${M[0][0]},${M[1][0]},${M[2][0]},0,${M[0][1]},${M[1][1]},${M[2][1]},0,${M[0][2]},${M[1][2]},${M[2][2]},0,${p[0]*56},${p[1]*56},${p[2]*56},1)`; }
+function render(){ cube.forEach((c,i)=>{ els[i].style.transform = baseT(c); }); }
+function setView(){ $('cube').style.transform = `rotateX(${pitch}deg) rotateY(${yaw}deg)`; $('btnView').textContent = yaw<0 ? 'Ansicht von links' : 'Ansicht von rechts'; }
+
+function animate(move){
+  const my = gen, dur = Number($('speed').value) * (move.turns===2?1.6:1);
+  const list = affected(cube, move).map(c=>cube.indexOf(c));
+  const bases = list.map(i=>baseT(cube[i]));
+  const ax = AXN[BASE[move.base].ax], total = angleOf(move);
+  return new Promise(res => {
+    const t0 = performance.now();
+    function frame(now){
+      if (my!==gen) return res(false);
+      let t = Math.min(1,(now-t0)/dur); const e = t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+      list.forEach((i,k)=>{ els[i].style.transform = `rotate${ax}(${total*e}deg) ${bases[k]}`; });
+      if (t<1) requestAnimationFrame(frame); else { applyMove(cube, move); render(); res(true); }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+function paint(){
+  drawMarks();
+  document.querySelectorAll('.chip').forEach((c,i)=>{ c.classList.toggle('done', i<idx); c.classList.toggle('now', i===idx); });
+  const st = idx>=flat.length ? 'Fertig.' : `Zug ${idx+1} von ${flat.length}: ${WORT[flat[idx].move.name][1]}`;
+  $('status').textContent = st;
+  $('btnPlay').textContent = playing ? '⏸ Anhalten' : (idx>=flat.length ? '▶ Nochmals' : '▶ Abspielen');
+}
+function reset(){ gen++; busy = false; cube = newCube(); applyAlg(cube, demoSetup(demo)); idx = 0; render(); paint(); }
+// Klick auf einen Zug: Würfel steht direkt vor diesem Zug, «Abspielen» läuft von dort weiter
+function jumpTo(i){ playing = false; gen++; busy = false; cube = cubeAt(demo, i); idx = i; render(); paint(); }
+async function stepFwd(){ if (busy || idx>=flat.length) return false; busy = true; const ok = await animate(flat[idx].move); if (ok){ idx++; busy = false; paint(); } return ok; }
+async function stepBack(){ if (busy || idx<=0) return false; busy = true; const ok = await animate(inverseMove(flat[idx-1].move)); if (ok){ idx--; busy = false; paint(); } return ok; }
+async function play(){
+  if (playing) { playing = false; paint(); return; }
+  if (idx>=flat.length) reset();
+  playing = true; paint(); const my = gen; await wait(350);
+  while (busy && my===gen) await wait(40);   // ein laufender Einzelzug wird zuerst fertig
+  while (playing && my===gen) {
+    if (idx>=flat.length) {
+      if (!$('loop').checked) break;
+      await wait(1500); if (!playing || my!==gen) break; reset(); playing = true; paint(); await wait(700); return playLoop();
+    }
+    const seg = flat[idx].seg; const ok = await stepFwd(); if (!ok) break;
+    await wait(idx<flat.length && flat[idx].seg!==seg ? 800 : 120);
+  }
+  if (my===gen) { playing = false; paint(); }
+}
+function playLoop(){ playing = false; return play(); }
+
+function show(id){
+  playing = false; demo = DEMOS.find(d=>d.id===id); flat = demoMoves(demo);
+  $('title').textContent = demo.title; $('hold').textContent = demo.hold;
+  $('text').innerHTML = demo.text.map(p=>`<p>${p}</p>`).join('') + (MERK[demo.id] ? `<p class="merk"><b>Merkspruch:</b> ${MERK[demo.id]}</p>` : '')
+    + (KONTROLLE[demo.group] ? `<p class="kontrolle"><b>Kontrolle, bevor du weitergehst:</b> ${KONTROLLE[demo.group]}</p>` : '');
+  const mv = $('moves'); mv.innerHTML = '';
+  let nr = 0;
+  demo.segs.forEach(s => {
+    const d = document.createElement('div'); d.className = 'seg';
+    d.innerHTML = `<div class="lab">${s.lab}</div><div class="chips">` + parse(s.alg).map(m=>`<span class="chip" data-i="${nr++}" title="Hierhin springen">${WORT[m.name][0]}<small>${WORT[m.name][1]}</small></span>`).join('') + '</div>';
+    mv.appendChild(d);
+  });
+  mv.querySelectorAll('.chip').forEach(c => { c.onclick = () => jumpTo(Number(c.dataset.i)); });
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.id===id));
+  yaw = demo.view==='links' ? 35 : -35; pitch = -24; setView();
+  cube = newCube(); build(); reset();
+  try { history.replaceState(null,'','#'+id); } catch(e) {}
+}
+function nav(){
+  const n = $('nav'); let g = '';
+  DEMOS.forEach(d => {
+    if (d.group!==g) { g = d.group; const h = document.createElement('h2'); h.textContent = g; n.appendChild(h); }
+    const b = document.createElement('button'); b.textContent = d.nav; b.dataset.id = d.id; b.onclick = () => show(d.id); n.appendChild(b);
+  });
+}
+$('btnPlay').onclick = play;
+$('btnFwd').onclick = () => { playing = false; paint(); stepFwd(); };
+$('btnBack').onclick = () => { playing = false; paint(); stepBack(); };
+$('btnReset').onclick = () => { playing = false; reset(); };
+$('btnView').onclick = () => { yaw = yaw<0 ? 35 : -35; pitch = -24; setView(); };
+(function drag(){
+  const sc = $('scene'); let on = false, lx = 0, ly = 0;
+  sc.addEventListener('pointerdown', e => { on = true; lx = e.clientX; ly = e.clientY; sc.setPointerCapture(e.pointerId); });
+  sc.addEventListener('pointermove', e => { if (!on) return; yaw += (e.clientX-lx)*0.5; pitch = Math.max(-80, Math.min(80, pitch-(e.clientY-ly)*0.5)); lx = e.clientX; ly = e.clientY; setView(); });
+  sc.addEventListener('pointerup', () => { on = false; });
+  sc.addEventListener('pointercancel', () => { on = false; });
+})();
+nav();
+show(DEMOS.some(d=>'#'+d.id===location.hash) ? location.hash.slice(1) : DEMOS[0].id);
+</script>
+</body>
+</html>
