@@ -254,7 +254,17 @@ const DEMOS = [
     text:['Eine Kante der mittleren Ebene liegt nicht oben, sondern steckt schon in der mittleren Ebene: am richtigen Platz, aber verdreht (wie hier), oder an einem falschen Platz. Du kannst sie dort nicht drehen. Du holst sie zuerst nach oben und setzt sie dann normal ein.',
           '<b>Herausholen:</b> Halte den Würfel so, dass die Kante vorne rechts in der mittleren Ebene sitzt, und mache den Griff «Kante nach rechts» ein Mal, egal welche Kante gerade oben vorne liegt. Diese obere Kante wandert an den Platz, und die verdrehte Kante kommt dafür nach oben; sie liegt danach oben hinten.',
           '<b>Einsetzen:</b> Jetzt ist es der gewohnte Fall. Im Beispiel drehst du die obere Ebene zweimal: Die Kante liegt oben vorne, Rot trifft auf die rote Mitte, Grün zeigt nach oben und gehört nach rechts. Also derselbe Griff «nach rechts» noch einmal. Den Würfel drehst du dabei nie in der Hand: Rot bleibt vorne.',
-          'Sitzt die Kante an einem <b>falschen</b> Platz, holst du sie genau gleich heraus. Danach drehst du die obere Ebene, bis ihre Seitenfarbe auf die Mitte derselben Farbe trifft, hältst diese Seite vorne und setzt sie nach rechts oder nach links ein.'] },
+          'Sitzt die Kante an einem <b>falschen</b> Platz, holst du sie genau gleich heraus. Danach drehst du die obere Ebene, bis ihre Seitenfarbe auf die Mitte derselben Farbe trifft, hältst diese Seite vorne und setzt sie nach rechts oder nach links ein.',
+          '<b>Zwei Kanten nebeneinander sind vertauscht?</b> Dann geht es kürzer als mit zweimal Herausholen: <a href="#mitte-tausch">Zwei Kanten in der Mitte vertauscht</a>.'] },
+  { id:'mitte-tausch', group:'3 · Zweite Ebene', nav:'Zwei Kanten in der Mitte vertauscht', title:'Zweite Ebene: zwei Kanten in der Mitte sind vertauscht', orient:'',
+    hold:HALT_GELB+' Orange vorne, Blau rechts, Grün links. Links von der orangen Mitte steckt die orange-blaue Kante (Blau vorne, Orange links), rechts die orange-grüne (Orange vorne, Grün rechts).', expect:'solved', grey:'ebene2',
+    segs:[{lab:'1. Griff «nach links»: holt die orange-blaue Kante heraus. Sie liegt danach oben hinten', alg:"U' L' U L F' L F L'"},{lab:'Obere Ebene zweimal: Die Kante kommt nach vorne, Orange trifft auf Orange', alg:'U U'},{lab:'2. Griff «nach rechts»: setzt die orange-blaue Kante ein und holt die orange-grüne heraus', alg:"U R U' R' F R' F' R"},{lab:'Ganzen Würfel drehen: Grün ist jetzt vorne, Orange rechts', alg:"y'"},{lab:'Obere Ebene nach rechts: Die Kante kommt nach vorne, Grün trifft auf Grün', alg:"U'"},{lab:'3. Griff «nach rechts»: setzt die orange-grüne Kante ein', alg:"U R U' R' F R' F' R"}],
+    text:['Zwei Kanten der mittleren Ebene stecken je am Platz der anderen, alles andere in den unteren zwei Ebenen stimmt. Du brauchst dafür keinen neuen Griff, nur drei Mal die Griffe «Kante nach links» und «Kante nach rechts». Jeder Griff setzt eine Kante ein und holt zugleich die Kante heraus, die vorher dort war.',
+          '<b>1. Herausholen:</b> Orange vorne. Mache den Griff «nach links» ein Mal, egal welche Kante gerade oben vorne liegt. Die orange-blaue Kante liegt danach oben hinten.',
+          '<b>2. Tauschen:</b> Drehe die obere Ebene zweimal. Die Kante liegt oben vorne, Orange zeigt zu dir, Blau nach oben. Mache den Griff «nach rechts». Diese Kante sitzt jetzt richtig, und die orange-grüne liegt dafür oben hinten.',
+          '<b>3. Einsetzen:</b> Drehe den ganzen Würfel in der Hand, bis Grün vorne und Orange rechts ist. Gelb bleibt oben. Drehe die obere Ebene ein Mal nach rechts: Die Kante liegt oben vorne, Grün zeigt zu dir, Orange nach oben. Mache nochmals den Griff «nach rechts».',
+          '<b>Andere Farben oder andere Lage?</b> Der Weg bleibt gleich: eine Kante herausholen, an ihren Platz setzen, dann die Kante einsetzen, die dabei herauskommt. Vor jedem Einsetzen schaust du neu: Die Seitenfarbe der Kante muss auf die Mitte derselben Farbe treffen, diese Seite hältst du vorne, und die Farbe oben zeigt, ob es nach rechts oder nach links geht.',
+          'Der gestrichelte Rahmen zeigt hier bei jedem Abschnitt, wo die Kante am Ende dieses Abschnitts liegt.'] },
   { id:'gk-balken', group:'4 · Gelbes Kreuz', nav:'Balken', title:'Gelbes Kreuz: aus dem Balken',
     hold:HALT_GELB+' Der Balken liegt quer, von links nach rechts.', expect:'solved', grey:'gelb',
     segs:[{lab:'Vorderseite drehen', alg:'F'},{lab:'Grundgriff', alg:A},{lab:'Vorderseite zurück', alg:"F'"}],
@@ -378,6 +388,7 @@ const MERK = {
   ecke1:MERK_ECKE, ecke3:MERK_ECKE, ecke5:MERK_ECKE, ecke2:MERK_ECKE, ecke4:MERK_ECKE,
   'mitte-r':MERK_MITTE, 'mitte-l':MERK_MITTE,
   'mitte-verdreht':'Erst raus, dann richtig rein: Griff nach rechts, oben zweimal, Griff nach rechts.',
+  'mitte-tausch':'Die erste raus, die erste rein, die zweite rein: Griff nach links, Griff nach rechts, Würfel drehen, Griff nach rechts.',
   'gk-balken':'Tür auf, Grundgriff, Tür zu.',
   'gk-v':'Tür auf, Grundgriff, Tür zu. Und gleich nochmals.',
   'gk-punkt':'Dreimal Tür auf, Grundgriff, Tür zu. Nach dem ersten Mal das V nach hinten links drehen.',
@@ -398,7 +409,8 @@ const KONTROLLE = {
 // Markierungen: welche Steine gezeigt werden. Ohne Angabe: alle farbigen Steine, die am Ende anders liegen als am Anfang.
 const OHNE = ['kanten-gegen','gecken0','teile','griff','gk-balken','gk-v','gk-punkt','gk-v-kurz','v-fisch1','v-fisch2','v-fisch0'];
 const MARK = { 'blume-unten':[[0,1,1]], 'blume-mitte':[[0,1,1]], 'blume-seite-unten':[[-1,1,0]], 'blume-seite-oben':[[1,1,0]] };
-const SEGMARK = { kreuz:[[[0,1,1]],[[1,1,0]],[[-1,1,0]],[[0,1,-1]]] };
+const SEGMARK = { kreuz:[[[0,1,1]],[[1,1,0]],[[-1,1,0]],[[0,1,-1]]],
+  'mitte-tausch':[[[1,0,-1]],[[1,0,-1]],[[1,0,-1]],[[1,0,1]],[[1,0,1]],[[1,0,1]]] };  // orange-blau, dann orange-grün
 function isGrey(d, home){
   const centre = home.filter(v=>v===0).length>=2;
   if (centre) return false;
